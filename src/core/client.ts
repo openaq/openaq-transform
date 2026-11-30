@@ -643,12 +643,25 @@ export abstract class Client<
 					d = getValueFromKey(d as SourceRecord, responsePath);
 				}
 
+				if (d === null || d === undefined) {
+					log(
+						`Resource "${String(key)}" returned no data` +
+							(resource.responsePath
+								? ` at responsePath ${formatValueForLog(resource.responsePath)}`
+								: ""),
+					);
+					data[key] = [];
+					continue;
+				}
+
 				if (Array.isArray(d)) {
 					data[key] = d as SourceRecord[];
-				} else {
-					// if its not a source record we assume its a ResourceData object
-					// and it should replace the current data object
+				} else if (typeof d === "object") {
 					data = d as ResourceData;
+				} else {
+					throw new Error(
+						`Resource "${String(key)}" returned unexpected type: ${typeof d}`,
+					);
 				}
 			} // should we do something here if there is no resource?
 		}
@@ -689,9 +702,13 @@ export abstract class Client<
 		}
 
 		if (resource.responsePath) {
-			const responsePath = resource.responsePath;
-
-			d = getValueFromKey(d as SourceRecord, responsePath);
+			d = getValueFromKey(d as SourceRecord, resource.responsePath);
+			if (d === null || d === undefined) {
+				log(
+					`No data found at responsePath ${formatValueForLog(resource.responsePath)}`,
+				);
+				return { measurements: [] };
+			}
 		}
 
 		return this.normalizeDataStructure(
@@ -762,10 +779,13 @@ export abstract class Client<
 	}
 
 	private process(data: ResourceData) {
-		log(`Processing data`, Object.keys(data), Array.isArray(data));
-		if (!data) {
-			throw new Error("No data was returned from file");
+		if (!data || typeof data !== "object") {
+			throw new Error(
+				`No data was returned from resource (got ${data === null ? "null" : typeof data})`,
+			);
 		}
+		log(`Processing data`, Object.keys(data), Array.isArray(data));
+
 		if (
 			!(
 				"locations" in data ||

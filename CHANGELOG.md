@@ -9,9 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Crash (`TypeError: Cannot convert undefined or null to object`) when a
-  resource returns no data or its `responsePath` does not resolve. empty
-  responses now produce an empty result.
+- When a resource returns no data or its `responsePath` does not resolve. empty
+  responses now produce an empty result and do not crash.
 
 
 ## [0.10.0] - 2026-11-20
